@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ÉLORA SKIN | Quiet skincare rituals</title>
+<meta name="description" content="A portfolio demo homepage for a fictional skincare brand.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500&family=Gilda+Display&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  colors: { ivory:'#F6F1E7', beige:'#DFD1BD', clay:'#A98F76', umber:'#6B5240', ink:'#2B2825' },
+  fontFamily: { serif:['"Gilda Display"','Georgia','serif'], sans:['Figtree','system-ui','sans-serif'] }
+}}};
+</script>
+<style>
+  html{scroll-behavior:smooth;scroll-padding-top:4.5rem}
+  :focus-visible{outline:2px solid #A98F76;outline-offset:3px}
+  .rise{animation:rise 1.2s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+  body{overflow-x:hidden}
+  .zoom{animation:zoom 2.4s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes zoom{from{transform:scale(1.08)}to{transform:none}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="bg-ivory font-sans font-light text-ink antialiased">
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.4/babel.min.js"></script>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef } = React;
+
+/* ---------- Content: edit here. Numbers are Pexels photo IDs. ---------- */
+const NAV = [['Products','products'],['Philosophy','philosophy'],['Ingredients','ingredients'],['Reviews','reviews']];
+const PRODUCTS = [
+  { name:'Dew Veil Serum', price:'₹3,200', size:'30 ml', photo:7796985, alt:7795850,
+    line:'Hyaluronic acid and rice water', more:'A light first layer for skin that feels tight. Press into damp skin, morning and night.' },
+  { name:'Cloud Barrier Cream', price:'₹2,850', size:'50 ml', photo:6690857, alt:6690879,
+    line:'Ceramides and oat', more:'A cushioned cream that softens without a heavy finish. Use after serum.' },
+  { name:'Amber Night Oil', price:'₹3,600', size:'30 ml', photo:7797443, alt:7797745,
+    line:'Squalane and rosehip', more:'Warm three drops between your palms and press over cream before sleep.' },
+];
+const INGREDIENTS = [
+  { name:'Rice water', photo:7795850, bg:'#E8DDCB', text:'A traditional rinse, filtered and gentle. It gives our serum its soft, silky slip.', in:'Dew Veil Serum' },
+  { name:'Oat', photo:6690879, bg:'#D9C6A8', text:'Milled finely for comfort. We reach for it when skin feels dry or easily upset.', in:'Cloud Barrier Cream' },
+  { name:'Rosehip', photo:7797745, bg:'#C99B7D', text:'Cold pressed from the seed, with a deep colour and a dry, quick-sinking feel.', in:'Amber Night Oil' },
+];
+const QUOTES = [
+  ['My routine went from seven bottles to three, and my skin feels calmer for it.','Ananya R., Mumbai'],
+  ['The cream sits beautifully under sunscreen, even in humid weather.','Meera S., Bengaluru'],
+  ['The night oil is the part of my day I look forward to.','Kabir M., Delhi'],
+];
+
+/* ---------- Shared ---------- */
+const src = (id,w) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
+const Photo = ({ id, alt='', className='', eager }) => (
+  <img src={src(id,900)} srcSet={`${src(id,600)} 600w, ${src(id,900)} 900w, ${src(id,1800)} 1800w`}
+    sizes="(min-width:1024px) 50vw, 100vw" alt={alt} loading={eager?'eager':'lazy'}
+    onError={e=>{e.currentTarget.style.visibility='hidden'}}
+    className={`absolute inset-0 w-full h-full object-cover ${className}`}/>
+);
+function Reveal({ children, delay=0, className='' }) {
+  const ref = useRef(null);
+  const [seen,setSeen] = useState(!window.IntersectionObserver);
+  useEffect(() => {
+    if (seen) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { rootMargin:'0px 0px -8% 0px' });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, []);
+  return <div ref={ref} style={{transitionDelay:`${delay}ms`}}
+    className={`transition duration-1000 ease-out ${seen?'opacity-100 translate-y-0':'opacity-0 translate-y-8'} ${className}`}>{children}</div>;
+}
+const Button = ({ href, children, light }) => (
+  <a href={href} className={`inline-block px-8 py-4 text-sm font-medium transition-colors duration-500 ${light ? 'bg-ivory text-ink hover:bg-beige' : 'bg-ink text-ivory hover:bg-umber'}`}>{children}</a>
+);
+const Title = ({ children, className='' }) => <Reveal className={className}><h2 className="font-serif text-[clamp(2.4rem,5vw,4.5rem)] leading-[1.08] tracking-[-.01em]">{children}</h2></Reveal>;
+
+/* ---------- Sections ---------- */
+function Nav() {
+  const [open,setOpen] = useState(false);
+  return (
+    <header className="sticky top-0 z-20 bg-ivory/90 backdrop-blur border-b border-beige">
+      <nav className="flex items-center justify-between px-6 md:px-12 h-[4.5rem]">
+        <a href="#top" className="font-serif text-2xl tracking-[.3em]">ÉLORA</a>
+        <div className="hidden md:flex gap-10 text-sm">
+          {NAV.map(([l,id]) => <a key={id} href={`#${id}`} className="py-1 border-b border-transparent hover:border-ink transition-colors">{l}</a>)}
+        </div>
+        <a href="#join" className="hidden md:block text-sm underline underline-offset-8 hover:text-umber">Join the list</a>
+        <button onClick={()=>setOpen(!open)} aria-expanded={open} className="md:hidden text-sm py-3">{open?'Close':'Menu'}</button>
+      </nav>
+      {open && <div className="md:hidden rise px-6 pb-6 flex flex-col font-serif text-3xl">
+        {[...NAV,['Join the list','join']].map(([l,id]) => <a key={id} href={`#${id}`} onClick={()=>setOpen(false)} className="py-3 border-t border-beige">{l}</a>)}
+      </div>}
+    </header>
+  );
+}
+
+const Hero = () => (
+  <section id="top" className="relative overflow-hidden bg-ink text-ivory min-h-[36rem] h-[calc(100svh-4.5rem)] flex items-end">
+    <Photo id={7797439} eager alt="Amber dropper bottle beside dried flowers" className="zoom"/>
+    <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/40 to-ink/10"/>
+    <div className="relative w-full px-6 md:px-12 pb-10 md:pb-16 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
+      <h1 className="rise font-serif text-[clamp(3rem,9vw,8.5rem)] leading-[.98] tracking-[-.02em] max-w-[10ch]">Less on the shelf. More in the skin.</h1>
+      <div className="rise max-w-sm lg:pb-3" style={{animationDelay:'.3s'}}>
+        <p className="text-lg leading-relaxed text-ivory/90 mb-6">Three considered formulas for an unhurried morning and evening ritual.</p>
+        <Button href="#products" light>See the ritual</Button>
+      </div>
+    </div>
+  </section>
+);
+
+function Products() {
+  const [open,setOpen] = useState(null);
+  return (
+    <section id="products" className="px-6 md:px-12 py-24 md:py-36">
+      <Title className="max-w-2xl mb-12 md:mb-20">The three-step ritual</Title>
+      <div className="flex md:grid md:grid-cols-3 gap-4 lg:gap-8 overflow-x-auto md:overflow-visible snap-x snap-mandatory scroll-px-6 -mx-6 px-6 md:mx-0 md:px-0 pb-4 items-start">
+        {PRODUCTS.map((p,i) => (
+          <Reveal key={p.name} delay={i*150} className="shrink-0 w-[82%] sm:w-[60%] md:w-auto snap-start">
+            <article className="group">
+              <button onClick={()=>setOpen(open===i?null:i)} aria-label={`Details for ${p.name}`} aria-expanded={open===i} className="relative block w-full aspect-[4/5] overflow-hidden bg-beige">
+                <Photo id={p.photo} alt={p.name} className="transition duration-[1400ms] ease-out group-hover:scale-105"/>
+                <Photo id={p.alt} className="opacity-0 scale-105 transition duration-1000 group-hover:opacity-100 group-hover:scale-100 group-focus-within:opacity-100"/>
+                <span className="absolute inset-x-4 bottom-4 bg-ivory/95 py-3 text-sm font-medium transition duration-500 md:opacity-0 md:translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0">{open===i?'Hide details':'View details'}</span>
+              </button>
+              <div className="flex justify-between gap-4 mt-6">
+                <h3 className="font-serif text-2xl lg:text-3xl">{p.name}</h3><span className="pt-1">{p.price}</span>
+              </div>
+              <p className="text-umber mt-2">{p.line}, {p.size}</p>
+              {open===i && <p className="rise mt-4 leading-relaxed">{p.more}</p>}
+            </article>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const Philosophy = () => (
+  <section id="philosophy" className="bg-umber text-ivory px-6 py-28 md:py-44 text-center">
+    <Title className="max-w-4xl mx-auto">Skin is not a problem to be solved. It is something to look after.</Title>
+    <Reveal delay={200}><p className="max-w-xl mx-auto mt-10 text-lg leading-relaxed text-beige">We make few things and explain what is in them. Each formula has one clear job, so your routine stays easy to keep.</p></Reveal>
+  </section>
+);
+
+function Ingredients() {
+  const [i,setI] = useState(0);
+  const x = INGREDIENTS[i];
+  return (
+    <section id="ingredients" className="grid lg:grid-cols-2">
+      <div className="px-6 md:px-12 py-24">
+        <Title className="mb-12">What goes inside</Title>
+        {INGREDIENTS.map((g,n) => (
+          <button key={g.name} onClick={()=>setI(n)} aria-pressed={i===n}
+            className={`block w-full text-left border-t border-beige py-6 font-serif text-3xl md:text-4xl transition-all duration-500 ${i===n?'pl-4 text-ink':'text-clay hover:text-umber'}`}>{g.name}</button>
+        ))}
+        <p className="border-t border-beige pt-6 max-w-md text-lg leading-relaxed">{x.text}</p>
+        <p className="mt-3 text-umber">Found in {x.in}</p>
+      </div>
+      <div className="relative min-h-[28rem] lg:min-h-[44rem] overflow-hidden" style={{background:x.bg}}>
+        <div key={i} className="rise absolute inset-0"><Photo id={x.photo} alt={`${x.in}, styled still life`}/></div>
+      </div>
+    </section>
+  );
+}
+
+function Reviews() {
+  const [n,setN] = useState(0);
+  return (
+    <section id="reviews" className="px-6 py-28 md:py-40 text-center bg-beige/50">
+      <Reveal><figure key={n} className="rise max-w-3xl mx-auto min-h-[15rem]" aria-live="polite">
+        <blockquote className="font-serif text-3xl md:text-5xl leading-snug">“{QUOTES[n][0]}”</blockquote>
+        <figcaption className="mt-8 text-umber">{QUOTES[n][1]}</figcaption>
+      </figure></Reveal>
+      <div className="flex justify-center gap-2 mt-6">
+        {QUOTES.map((q,k) => <button key={k} onClick={()=>setN(k)} aria-label={`Show review ${k+1}`} aria-pressed={n===k} className="p-3"><span className={`block h-px w-10 ${n===k?'bg-ink':'bg-clay/50'}`}/></button>)}
+      </div>
+      <p className="text-xs text-umber mt-6">Sample reviews for a fictional brand.</p>
+    </section>
+  );
+}
+
+function Join() {
+  const [done,setDone] = useState(false);
+  return (
+    <section id="join" className="bg-ink text-ivory px-6 md:px-12 py-24 md:py-32">
+      <Title className="max-w-2xl">Begin your evening ritual</Title>
+      <p className="mt-5 text-beige">Hear about new formulas and simple skin notes.</p>
+      {done
+        ? <p role="status" className="rise mt-10 text-lg">Thank you. This is a demo, so your email was not saved or sent.</p>
+        : <form onSubmit={e=>{e.preventDefault();setDone(true)}} className="mt-10 flex flex-col sm:flex-row gap-3 max-w-xl">
+            <input type="email" required aria-label="Email address" placeholder="Your email address" className="flex-1 bg-transparent border-b border-clay py-4 placeholder-beige/60"/>
+            <button className="bg-ivory text-ink px-8 py-4 text-sm font-medium hover:bg-beige transition-colors">Join the list</button>
+          </form>}
+    </section>
+  );
+}
+
+const Footer = () => (
+  <footer className="bg-ink text-beige px-6 md:px-12 pb-10 border-t border-ivory/10">
+    <div className="flex flex-wrap justify-between gap-6 py-10 text-sm">
+      {[...NAV,['Back to top','top']].map(([l,id]) => <a key={id} href={`#${id}`} className="py-2 hover:text-ivory">{l}</a>)}
+    </div>
+    <p className="font-serif text-ivory text-[17vw] leading-none tracking-wide whitespace-nowrap">ÉLORA</p>
+    <p className="text-xs mt-6">© 2027 ÉLORA SKIN. A fictional brand created as a design portfolio demo. Photography from Pexels: Alesia Kozik and Tara Winstead.</p>
+  </footer>
+);
+
+function App() {
+  return (<><Nav/><main><Hero/><Products/><Philosophy/><Ingredients/><Reviews/><Join/></main><Footer/></>);
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
